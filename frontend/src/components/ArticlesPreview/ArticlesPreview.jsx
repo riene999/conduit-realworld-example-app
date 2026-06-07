@@ -3,6 +3,8 @@ import ArticleMeta from "../ArticleMeta";
 import ArticleTags from "../ArticleTags";
 import FavButton from "../FavButton";
 
+const DEFAULT_COVER_PLACEHOLDER = "https://picsum.photos/seed/default-article/800/300";
+
 function ArticlesPreview({ articles, loading, updateArticles }) {
   const handleFav = (article) => {
     const items = [...articles];
@@ -18,6 +20,12 @@ function ArticlesPreview({ articles, loading, updateArticles }) {
     articles.map((article) => {
       return (
         <div className="article-preview" key={article.slug}>
+          <img
+            src={article.coverImage || DEFAULT_COVER_PLACEHOLDER}
+            alt="Article cover"
+            className="article-preview-cover"
+            style={{ width: "100%", height: "220px", objectFit: "cover", borderRadius: "4px", marginBottom: "1rem" }}
+          />
           <ArticleMeta author={article.author} createdAt={article.createdAt}>
             <FavButton
               favorited={article.favorited}
