@@ -5,7 +5,7 @@ const {
   ForbiddenError,
 } = require("../helper/customErrors");
 const { appendFollowers } = require("../helper/helpers");
-const { Article, Comment, User } = require("../models");
+const { Article, Comment, User, sequelize } = require("../models");
 
 //? All Comments for Article
 const allComments = async (req, res, next) => {
@@ -61,6 +61,78 @@ const createComment = async (req, res, next) => {
   }
 };
 
+//* Like Comment
+const commentLike = async (req, res, next) => {
+  try {
+    const { loggedUser } = req;
+    if (!loggedUser) throw new UnauthorizedError();
+
+    const { slug, commentId } = req.params;
+
+    const comment = await Comment.findByPk(commentId, {
+      include: [
+        { model: Article, as: "article", where: { slug } },
+        { model: User, as: "author", attributes: { exclude: ["email"] } },
+      ],
+    });
+    if (!comment) throw new NotFoundError("Comment");
+
+    // 事务保证关联记录和计数操作原子性，避免数据不一致
+    await sequelize.transaction(async (t) => {
+      const alreadyLiked = await comment.hasLiker(loggedUser, { transaction: t });
+      if (!alreadyLiked) {
+        await comment.addLiker(loggedUser, { transaction: t });
+        // 原子递增避免并发计数异常
+        await comment.increment('likeCount', { by: 1, transaction: t });
+        // 刷新获取最新评论数据
+        await comment.reload({ transaction: t });
+      }
+    });
+
+    await appendFollowers(loggedUser, comment);
+    res.json({ comment });
+  } catch (error) {
+    next(error);
+  }
+};
+
+//* Unlike Comment
+const commentUnlike = async (req, res, next) => {
+  try {
+    const { loggedUser } = req;
+    if (!loggedUser) throw new UnauthorizedError();
+
+    const { slug, commentId } = req.params;
+
+    const comment = await Comment.findByPk(commentId, {
+      include: [
+        { model: Article, as: "article", where: { slug } },
+        { model: User, as: "author", attributes: { exclude: ["email"] } },
+      ],
+    });
+    if (!comment) throw new NotFoundError("Comment");
+
+    // 事务保证关联记录和计数操作原子性，避免数据不一致
+    await sequelize.transaction(async (t) => {
+      const alreadyLiked = await comment.hasLiker(loggedUser, { transaction: t });
+      if (alreadyLiked) {
+        await comment.removeLiker(loggedUser, { transaction: t });
+        // 原子递减避免并发计数异常，最低为0
+        await comment.decrement('likeCount', { by: 1, transaction: t });
+        // 刷新获取最新评论数据
+        await comment.reload({ transaction: t });
+        // 兜底防止计数为负
+        if (comment.likeCount < 0) await comment.update({ likeCount: 0 }, { transaction: t });
+      }
+    });
+
+    await appendFollowers(loggedUser, comment);
+    res.json({ comment });
+  } catch (error) {
+    next(error);
+  }
+};
+
 //* Delete Comment for Article
 const deleteComment = async (req, res, next) => {
   try {
@@ -84,4 +156,4 @@ const deleteComment = async (req, res, next) => {
   }
 };
 
-module.exports = { allComments, createComment, deleteComment };
+module.exports = { allComments, createComment, commentLike, commentUnlike, deleteComment };
