@@ -3,6 +3,7 @@ const router = express.Router();
 const verifyToken = require("../middleware/authentication");
 const {
   allArticles,
+  allDraftsArticles,
   createArticle,
   singleArticle,
   updateArticle,
@@ -12,6 +13,8 @@ const {
 
 //? All Articles - by Author/by Tag/Favorited by user
 router.get("/", verifyToken, allArticles);
+//* Get current user's all draft articles
+router.get("/drafts", verifyToken, allDraftsArticles);
 //* Create Article
 router.post("/", verifyToken, createArticle);
 //* Feed

@@ -13,6 +13,7 @@ function ArticleEditorForm() {
     state || emptyForm,
   );
   const [errorMessage, setErrorMessage] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
   const { isAuth, headers, loggedUser } = useAuth();
 
   const navigate = useNavigate();
@@ -50,9 +51,18 @@ function ArticleEditorForm() {
 
   const formSubmit = (e) => {
     e.preventDefault();
-
+    setSuccessMessage("");
     setArticle({ headers, slug, body, description, tagList, title })
       .then((slug) => navigate(`/article/${slug}`))
+      .catch(setErrorMessage);
+  };
+
+  const handleSaveDraft = (e) => {
+    e.preventDefault();
+    setSuccessMessage("");
+    setErrorMessage("");
+    setArticle({ headers, slug, body, description, tagList, title, status: 'draft' })
+      .then(() => setSuccessMessage("草稿保存成功"))
       .catch(setErrorMessage);
   };
 
@@ -60,6 +70,7 @@ function ArticleEditorForm() {
     <form onSubmit={formSubmit}>
       <fieldset>
         {errorMessage && <span className="error-messages">{errorMessage}</span>}
+        {successMessage && <span className="text-success">{successMessage}</span>}
         <FormFieldset
           placeholder="Article Title"
           name="title"
@@ -101,6 +112,9 @@ function ArticleEditorForm() {
 
         <button className="btn btn-lg pull-xs-right btn-primary" type="submit">
           {slug ? "Update Article" : "Publish Article"}
+        </button>
+        <button className="btn btn-lg pull-xs-right btn-outline-secondary mr-2" type="button" onClick={handleSaveDraft}>
+          保存草稿
         </button>
       </fieldset>
     </form>
