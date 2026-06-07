@@ -25,6 +25,7 @@ const allArticles = async (req, res, next) => {
 
     const { author, tag, favorited, limit = 3, offset = 0 } = req.query;
     const searchOptions = {
+      where: { status: "published" },
       include: [
         {
           model: Tag,
@@ -49,7 +50,7 @@ const allArticles = async (req, res, next) => {
       const user = await User.findOne({ where: { username: favorited } });
 
       articles.rows = await user.getFavorites(searchOptions);
-      articles.count = await user.countFavorites();
+      articles.count = await user.countFavorites({ where: { status: "published" } });
     } else {
       articles = await Article.findAndCountAll(searchOptions);
     }
@@ -65,6 +66,38 @@ const allArticles = async (req, res, next) => {
     }
 
     res.json({ articles: articles.rows, articlesCount: articles.count });
+  } catch (error) {
+    next(error);
+  }
+};
+
+//* Get current user's draft articles only
+const myDrafts = async (req, res, next) => {
+  try {
+    const { loggedUser } = req;
+    if (!loggedUser) throw new UnauthorizedError();
+
+    const { limit = 3, offset = 0 } = req.query;
+
+    const drafts = await Article.findAndCountAll({
+      where: {
+        userId: loggedUser.id,
+        status: "draft",
+      },
+      include: includeOptions,
+      limit: parseInt(limit),
+      offset: offset * limit,
+      order: [["createdAt", "DESC"]],
+    });
+
+    for (const article of drafts.rows) {
+      const articleTags = await article.getTagList();
+      appendTagList(articleTags, article);
+      await appendFollowers(loggedUser, article);
+      await appendFavorites(loggedUser, article);
+    }
+
+    res.json({ articles: drafts.rows, articlesCount: drafts.count });
   } catch (error) {
     next(error);
   }
@@ -132,7 +165,10 @@ const articlesFeed = async (req, res, next) => {
       limit: parseInt(limit),
       offset: offset * limit,
       order: [["createdAt", "DESC"]],
-      where: { userId: authors.map((author) => author.id) },
+      where: { 
+        userId: authors.map((author) => author.id),
+        status: "published"
+      },
     });
 
     for (const article of articles.rows) {
@@ -234,6 +270,7 @@ const deleteArticle = async (req, res, next) => {
 
 module.exports = {
   allArticles,
+  myDrafts,
   createArticle,
   singleArticle,
   updateArticle,
