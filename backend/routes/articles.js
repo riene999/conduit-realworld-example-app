@@ -8,6 +8,7 @@ const {
   updateArticle,
   deleteArticle,
   articlesFeed,
+  getUserDrafts,
 } = require("../controllers/articles");
 
 //? All Articles - by Author/by Tag/Favorited by user
@@ -16,6 +17,8 @@ router.get("/", verifyToken, allArticles);
 router.post("/", verifyToken, createArticle);
 //* Feed
 router.get("/feed", verifyToken, articlesFeed);
+//* Get current user's draft articles
+router.get("/drafts", verifyToken, getUserDrafts);
 // Single Article by slug
 router.get("/:slug", verifyToken, singleArticle);
 //* Update Article

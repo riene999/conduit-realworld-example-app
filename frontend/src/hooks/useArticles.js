@@ -11,11 +11,18 @@ function useArticles({ location, tabName, tagName, username }) {
   const { headers } = useAuth();
 
   useEffect(() => {
-    if (!headers && tabName === "feed") return;
+    if (!headers && (tabName === "feed" || tabName === "drafts")) return;
 
     setLoading(true);
 
-    getArticles({ headers, location, tabName, tagName, username })
+    const requestConfig = { headers };
+    if (tabName === "drafts") {
+      requestConfig.endpoint = "/api/articles/drafts";
+    } else {
+      Object.assign(requestConfig, { location, tabName, tagName, username });
+    }
+
+    getArticles(requestConfig)
       .then(setArticlesData)
       .catch(console.error)
       .finally(() => setLoading(false));

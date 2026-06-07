@@ -10,6 +10,7 @@ function HomeArticles() {
     location: tabName,
     tabName,
     tagName,
+    status: 'published',
   });
 
   return loading ? (
