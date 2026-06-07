@@ -47,6 +47,14 @@ module.exports = (sequelize, DataTypes) => {
       title: DataTypes.STRING,
       description: DataTypes.TEXT,
       body: DataTypes.TEXT,
+      status: {
+        type: DataTypes.STRING,
+        allowNull: false,
+        defaultValue: 'published',
+        validate: {
+          isIn: [['draft', 'published']]
+        }
+      }
     },
     {
       sequelize,
