@@ -7,8 +7,12 @@ const {
   singleArticle,
   updateArticle,
   deleteArticle,
-  articlesFeed,
+  articlesFeed
 } = require("../controllers/articles");
+const {
+  commentLike,
+  commentUnlike
+} = require("../controllers/comments");
 
 //? All Articles - by Author/by Tag/Favorited by user
 router.get("/", verifyToken, allArticles);
@@ -30,5 +34,10 @@ const commentsRoutes = require("./articles/comments");
 router.use("/", favoritesRoutes);
 //> Comments routes
 router.use("/", commentsRoutes);
+
+//* Like Comment
+router.post("/:slug/comments/:commentId/like", verifyToken, commentLike);
+//* Unlike Comment
+router.delete("/:slug/comments/:commentId/like", verifyToken, commentUnlike);
 
 module.exports = router;
