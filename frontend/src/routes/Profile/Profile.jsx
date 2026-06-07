@@ -1,10 +1,13 @@
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet, useLocation, useParams } from "react-router-dom";
+import { useSelector } from 'react-redux';
 import AuthorInfo from "../../components/AuthorInfo";
 import ContainerRow from "../../components/ContainerRow";
 import NavItem from "../../components/NavItem";
 
 function Profile() {
   const { state } = useLocation();
+  const { username: profileUsername } = useParams();
+  const currentUser = useSelector(state => state.auth.user);
 
   return (
     <div className="profile-page">
@@ -20,6 +23,9 @@ function Profile() {
             <ul className="nav nav-pills outline-active">
               <NavItem text="My Articles" url="" state={state} />
               <NavItem text="Favorited Articles" url="favorites" state={state} />
+              {currentUser && currentUser.username === profileUsername && (
+                <NavItem text="Drafts" url="drafts" state={state} />
+              )}
             </ul>
           </div>
           <Outlet />
