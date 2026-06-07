@@ -47,6 +47,12 @@ module.exports = (sequelize, DataTypes) => {
       title: DataTypes.STRING,
       description: DataTypes.TEXT,
       body: DataTypes.TEXT,
+      status: {
+        type: DataTypes.ENUM('draft', 'published', 'archived'),
+        allowNull: false,
+        defaultValue: 'published',
+        comment: '文章状态：draft草稿、published已发布、archived已归档'
+      }
     },
     {
       sequelize,

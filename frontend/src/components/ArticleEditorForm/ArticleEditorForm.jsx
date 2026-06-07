@@ -13,6 +13,7 @@ function ArticleEditorForm() {
     state || emptyForm,
   );
   const [errorMessage, setErrorMessage] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
   const { isAuth, headers, loggedUser } = useAuth();
 
   const navigate = useNavigate();
@@ -45,21 +46,47 @@ function ArticleEditorForm() {
   const tagsInputHandler = (e) => {
     const value = e.target.value;
 
-    setForm((form) => ({ ...form, tagList: value.split(/,| /) }));
+    setForm((form) => ({ ...form, tagList: value.split(/,| /).filter(tag => tag.trim()) }));
   };
 
-  const formSubmit = (e) => {
+  const formSubmit = async (e, isDraft = false) => {
     e.preventDefault();
+    setErrorMessage("");
+    setSuccessMessage("");
+    
+    try {
+      const submitTagList = Array.isArray(tagList) 
+        ? tagList.filter(tag => tag.trim()) 
+        : tagList.split(/,| /).filter(tag => tag.trim());
 
-    setArticle({ headers, slug, body, description, tagList, title })
-      .then((slug) => navigate(`/article/${slug}`))
-      .catch(setErrorMessage);
+      const newSlug = await setArticle({
+        headers,
+        slug,
+        body,
+        description,
+        tagList: submitTagList,
+        title,
+        status: isDraft ? 'draft' : 'published'
+      });
+
+      if (isDraft) {
+        setSuccessMessage("草稿保存成功");
+        if (!slug) {
+          navigate(`/editor/${newSlug}`, { replace: true });
+        }
+      } else {
+        navigate(`/article/${newSlug}`);
+      }
+    } catch (err) {
+      setErrorMessage(err);
+    }
   };
 
   return (
-    <form onSubmit={formSubmit}>
+    <form onSubmit={(e) => formSubmit(e, false)}>
       <fieldset>
-        {errorMessage && <span className="error-messages">{errorMessage}</span>}
+        {errorMessage && <span className="error-messages text-danger d-block mb-3">{errorMessage}</span>}
+        {successMessage && <span className="success-messages text-success d-block mb-3">{successMessage}</span>}
         <FormFieldset
           placeholder="Article Title"
           name="title"
@@ -93,12 +120,19 @@ function ArticleEditorForm() {
           normal
           placeholder="Enter tags"
           name="tags"
-          value={tagList}
+          value={Array.isArray(tagList) ? tagList.join(', ') : tagList}
           handler={tagsInputHandler}
         >
           <div className="tag-list"></div>
         </FormFieldset>
 
+        <button 
+          className="btn btn-lg btn-outline-secondary mr-2 pull-xs-right" 
+          type="button"
+          onClick={(e) => formSubmit(e, true)}
+        >
+          保存草稿
+        </button>
         <button className="btn btn-lg pull-xs-right btn-primary" type="submit">
           {slug ? "Update Article" : "Publish Article"}
         </button>
