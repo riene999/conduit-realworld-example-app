@@ -15,17 +15,18 @@ const sequelize = new Sequelize(
   config,
 );
 
+// 显式导入并初始化CommentLike模型
+const CommentLike = sequelize.import(path.join(__dirname, "CommentLike"));
+db[CommentLike.name] = CommentLike;
+
 fs.readdirSync(__dirname)
   .filter((file) => {
     return (
-      file.indexOf(".") !== 0 && file !== basename && file.slice(-3) === ".js"
+      file.indexOf(".") !== 0 && file !== basename && file.slice(-3) === ".js" && file !== "CommentLike.js"
     );
   })
   .forEach((file) => {
-    const model = require(path.join(__dirname, file))(
-      sequelize,
-      Sequelize.DataTypes,
-    );
+    const model = sequelize.import(path.join(__dirname, file));
     db[model.name] = model;
   });
 
