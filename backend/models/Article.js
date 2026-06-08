@@ -34,8 +34,10 @@ module.exports = (sequelize, DataTypes) => {
     }
 
     toJSON() {
+      const originalData = this.get();
       return {
-        ...this.get(),
+        ...originalData,
+        updatedAt: originalData.updatedAt,
         id: undefined,
         userId: undefined,
       };
