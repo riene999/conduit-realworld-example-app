@@ -5,6 +5,7 @@ import dateFormatter from "../../helpers/dateFormatter";
 import deleteComment from "../../services/deleteComment";
 import getComments from "../../services/getComments";
 import CommentAuthor from "./CommentAuthor";
+import CommentLikeButton from "../CommentLikeButton/CommentLikeButton";
 
 function CommentList({ triggerUpdate, updateComments }) {
   const [comments, setComments] = useState([]);
@@ -26,8 +27,16 @@ function CommentList({ triggerUpdate, updateComments }) {
       .catch(console.error);
   };
 
+  const onCommentUpdate = (updatedComment) => {
+    setComments(prev => prev.map(comment => 
+      comment.id === updatedComment.id ? updatedComment : comment
+    ));
+  };
+
   return comments?.length > 0 ? (
-    comments.map(({ author, author: { username }, body, createdAt, id }) => {
+    comments.map((comment) => {
+      const { author, body, createdAt, id, likeCount } = comment;
+      const { username } = author;
       return (
         <div className="card" key={id}>
           <div className="card-block">
@@ -36,6 +45,12 @@ function CommentList({ triggerUpdate, updateComments }) {
           <div className="card-footer">
             <CommentAuthor {...author} />
             <span className="date-posted">{dateFormatter(createdAt)}</span>
+            <span className="ml-2 text-muted">{likeCount || 0} likes</span>
+            <CommentLikeButton 
+              comment={comment} 
+              slug={slug} 
+              onCommentUpdate={onCommentUpdate} 
+            />
             {isAuth && loggedUser.username === username && (
               <button
                 className="btn btn-sm btn-outline-secondary pull-xs-right"

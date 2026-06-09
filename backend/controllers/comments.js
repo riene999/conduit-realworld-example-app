@@ -5,7 +5,7 @@ const {
   ForbiddenError,
 } = require("../helper/customErrors");
 const { appendFollowers } = require("../helper/helpers");
-const { Article, Comment, User } = require("../models");
+const { Article, Comment, User, CommentLike } = require("../models");
 
 //? All Comments for Article
 const allComments = async (req, res, next) => {
@@ -84,4 +84,52 @@ const deleteComment = async (req, res, next) => {
   }
 };
 
-module.exports = { allComments, createComment, deleteComment };
+//* Toggle Comment Like
+const toggleCommentLike = async (req, res, next) => {
+  try {
+    const { loggedUser } = req;
+    if (!loggedUser) throw new UnauthorizedError();
+
+    const { commentId } = req.params;
+
+    const comment = await Comment.findByPk(commentId, {
+      include: [
+        { model: User, as: "author", attributes: { exclude: ["email"] } },
+      ],
+    });
+    if (!comment) throw new NotFoundError("Comment");
+
+    if (req.method === "POST") {
+      try {
+        await CommentLike.create({
+          userId: loggedUser.id,
+          commentId: comment.id,
+        });
+        comment.likeCount += 1;
+        await comment.save();
+      } catch (err) {
+        if (err.name !== "SequelizeUniqueConstraintError") {
+          throw err;
+        }
+      }
+    } else if (req.method === "DELETE") {
+      const deletedCount = await CommentLike.destroy({
+        where: {
+          userId: loggedUser.id,
+          commentId: comment.id,
+        },
+      });
+      if (deletedCount > 0) {
+        comment.likeCount = Math.max(0, comment.likeCount - 1);
+        await comment.save();
+      }
+    }
+
+    await appendFollowers(loggedUser, comment);
+    res.json({ comment });
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = { allComments, createComment, deleteComment, toggleCommentLike };
