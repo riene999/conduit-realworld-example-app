@@ -5,7 +5,7 @@ const {
   ForbiddenError,
 } = require("../helper/customErrors");
 const { appendFollowers } = require("../helper/helpers");
-const { Article, Comment, User } = require("../models");
+const { Article, Comment, User, CommentLike } = require("../models");
 
 //? All Comments for Article
 const allComments = async (req, res, next) => {
@@ -84,4 +84,53 @@ const deleteComment = async (req, res, next) => {
   }
 };
 
-module.exports = { allComments, createComment, deleteComment };
+//* Toggle Comment Like
+const commentLikeToggler = async (req, res, next) => {
+  try {
+    const { loggedUser } = req;
+    if (!loggedUser) throw new UnauthorizedError();
+
+    const { slug, commentId } = req.params;
+
+    const article = await Article.findOne({ where: { slug } });
+    if (!article) throw new NotFoundError("Article");
+
+    const comment = await Comment.findByPk(commentId, {
+      include: [
+        { model: User, as: "author", attributes: { exclude: ["email"] } },
+      ],
+    });
+    if (!comment) throw new NotFoundError("Comment");
+
+    const existingLike = await CommentLike.findOne({
+      where: {
+        userId: loggedUser.id,
+        commentId: comment.id,
+      },
+    });
+
+    if (req.method === "POST") {
+      if (!existingLike) {
+        await CommentLike.create({
+          userId: loggedUser.id,
+          commentId: comment.id,
+        });
+        comment.likeCount += 1;
+        await comment.save();
+      }
+    } else if (req.method === "DELETE") {
+      if (existingLike) {
+        await existingLike.destroy();
+        comment.likeCount = Math.max(0, comment.likeCount - 1);
+        await comment.save();
+      }
+    }
+
+    await appendFollowers(loggedUser, comment);
+    res.json({ comment });
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = { allComments, createComment, deleteComment, commentLikeToggler };
