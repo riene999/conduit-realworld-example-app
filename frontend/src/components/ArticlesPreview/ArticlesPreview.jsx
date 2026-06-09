@@ -18,7 +18,7 @@ function ArticlesPreview({ articles, loading, updateArticles }) {
     articles.map((article) => {
       return (
         <div className="article-preview" key={article.slug}>
-          <ArticleMeta author={article.author} createdAt={article.createdAt}>
+          <ArticleMeta author={article.author} createdAt={article.createdAt} readingMinutes={article.readingMinutes}>
             <FavButton
               favorited={article.favorited}
               favoritesCount={article.favoritesCount}
