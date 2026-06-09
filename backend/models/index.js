@@ -35,6 +35,10 @@ Object.keys(db).forEach((modelName) => {
   }
 });
 
+// 配置用户与评论的多对多点赞关联，通过CommentLike中间表实现
+db.User.belongsToMany(db.Comment, { through: db.CommentLike });
+db.Comment.belongsToMany(db.User, { through: db.CommentLike });
+
 db.sequelize = sequelize;
 db.Sequelize = Sequelize;
 

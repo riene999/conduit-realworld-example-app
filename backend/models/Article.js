@@ -47,6 +47,13 @@ module.exports = (sequelize, DataTypes) => {
       title: DataTypes.STRING,
       description: DataTypes.TEXT,
       body: DataTypes.TEXT,
+      readingMinutes: {
+        type: DataTypes.VIRTUAL,
+        get() {
+          const bodyText = this.body || "";
+          return Math.max(1, Math.ceil(bodyText.length / 200));
+        }
+      }
     },
     {
       sequelize,
