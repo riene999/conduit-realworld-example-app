@@ -18,6 +18,14 @@ function ArticlesPreview({ articles, loading, updateArticles }) {
     articles.map((article) => {
       return (
         <div className="article-preview" key={article.slug}>
+          {article.coverImage && (
+            <img
+              src={article.coverImage}
+              alt={article.title}
+              className="article-cover-image"
+              style={{ width: "100%", height: "200px", objectFit: "cover", borderRadius: "4px", marginBottom: "1rem" }}
+            />
+          )}
           <ArticleMeta author={article.author} createdAt={article.createdAt}>
             <FavButton
               favorited={article.favorited}
